@@ -1,4 +1,4 @@
-import { FileText, Shuffle } from "lucide-react";
+import { ChevronDown, FileText, Shuffle } from "lucide-react";
 import { resolveCategoriaId } from "@/lib/categorias";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -39,8 +39,11 @@ export default async function ClassificacaoPage({
   const isGruposMataMata = categoria?.formato === "GRUPOS_MATA_MATA";
 
   const [linhasGeral, partidasMataMata, timesInscritos] = await Promise.all([
-    categoriaId && !isGruposMataMata ? getClassificacao(tenant.id, categoriaId) : Promise.resolve([]),
-    categoriaId && isGruposMataMata
+    // Jogos de mata-mata não contam na tabela, mesmo em categoria de grupo único.
+    categoriaId && !isGruposMataMata
+      ? getClassificacao(tenant.id, categoriaId, { apenasFaseGrupos: true })
+      : Promise.resolve([]),
+    categoriaId
       ? db.partida.findMany({
           where: { categoriaId, fase: { not: "GRUPOS" } },
           orderBy: { dataHora: "asc" },
@@ -99,6 +102,58 @@ export default async function ClassificacaoPage({
 
   const regulamentoUrl = categoria?.regulamentoUrl || categoria?.campeonato.regulamentoUrl;
 
+  // Com jogo de mata-mata marcado, a chave vem primeiro e os grupos ficam recolhidos.
+  const mataMataComecou = partidasMataMata.length > 0;
+
+  const mataMata =
+    mataMataComecou || (isGruposMataMata && linhasPorGrupo.length > 0) ? (
+      <div>
+        <h2 className="mb-1 font-semibold">Mata-mata</h2>
+        {projecao && (
+          <p className="mb-2 text-xs text-muted">
+            {aoVivo > 0
+              ? "Atualizando ao vivo: a chave muda com o placar dos jogos em andamento."
+              : mataMataComecou
+                ? "Próximas fases pelos vencedores de cada confronto."
+                : gruposPendentes > 0
+                  ? "Provisório: confrontos se a fase de grupos terminasse agora."
+                  : "Classificados definidos pela fase de grupos."}
+          </p>
+        )}
+        <BracketView partidas={partidasMataMata} projecao={projecao} tenantSlug={tenantSlug} />
+      </div>
+    ) : null;
+
+  const grupos = (
+    <>
+      {isGruposMataMata ? (
+        <div className="flex flex-col gap-6">
+          {linhasPorGrupo.map(({ grupo, linhas }) => (
+            <div key={grupo.id}>
+              <h2 className="mb-2 font-semibold">{grupo.nome}</h2>
+              <StandingsTable linhas={linhas} />
+            </div>
+          ))}
+          {linhasPorGrupo.length === 0 && (
+            <div className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+              <Shuffle size={18} aria-hidden className="mt-0.5 shrink-0 text-warning" />
+              <p>
+                <span className="font-semibold">Os grupos ainda não foram sorteados.</span>{" "}
+                <span className="text-muted">Abaixo estão os times já inscritos nesta categoria.</span>
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <StandingsTable linhas={linhasGeral} />
+      )}
+      <p className="text-xs text-muted">
+        Desempate: pontos, confronto direto (entre duas equipes), vitórias, menos gols sofridos, mais gols marcados,
+        saldo de gols, disciplina (amarelo 1, vermelho 3) e sorteio.
+      </p>
+    </>
+  );
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-6">
       <PageHeader
@@ -129,50 +184,23 @@ export default async function ClassificacaoPage({
             basePath={paths.classificacao(tenantSlug)}
           />
 
-          {isGruposMataMata ? (
+          {mataMataComecou ? (
             <>
-              <div className="flex flex-col gap-6">
-                {linhasPorGrupo.map(({ grupo, linhas }) => (
-                  <div key={grupo.id}>
-                    <h2 className="mb-2 font-semibold">{grupo.nome}</h2>
-                    <StandingsTable linhas={linhas} />
-                  </div>
-                ))}
-                {linhasPorGrupo.length === 0 && (
-                  <div className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
-                    <Shuffle size={18} aria-hidden className="mt-0.5 shrink-0 text-warning" />
-                    <p>
-                      <span className="font-semibold">Os grupos ainda não foram sorteados.</span>{" "}
-                      <span className="text-muted">Abaixo estão os times já inscritos nesta categoria.</span>
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {linhasPorGrupo.length > 0 && (
-                <div>
-                  <h2 className="mb-1 font-semibold">Mata-mata</h2>
-                  {projecao && (
-                    <p className="mb-2 text-xs text-muted">
-                      {aoVivo > 0
-                        ? "Atualizando ao vivo: a chave muda com o placar dos jogos em andamento."
-                        : gruposPendentes > 0
-                          ? "Provisório: confrontos se a fase de grupos terminasse agora."
-                          : "Classificados definidos pela fase de grupos."}
-                    </p>
-                  )}
-                  <BracketView partidas={partidasMataMata} projecao={projecao} tenantSlug={tenantSlug} />
-                </div>
-              )}
+              {mataMata}
+              <details className="group rounded-2xl border border-border">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">
+                  Fase de grupos
+                  <ChevronDown size={18} aria-hidden className="text-muted transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="flex flex-col gap-6 border-t border-border p-4">{grupos}</div>
+              </details>
             </>
           ) : (
-            <StandingsTable linhas={linhasGeral} />
+            <>
+              {grupos}
+              {mataMata}
+            </>
           )}
-
-          <p className="text-xs text-muted">
-            Desempate: pontos, confronto direto (entre duas equipes), vitórias, menos gols sofridos, mais gols
-            marcados, saldo de gols, disciplina (amarelo 1, vermelho 3) e sorteio.
-          </p>
 
           <div>
             <h2 className="mb-2 font-semibold">Times inscritos</h2>
