@@ -344,6 +344,16 @@ def comparar(nomes, jogo):
     return max(direta, invertida), invertida > direta
 
 
+def _lado_fraco(nomes, jogo):
+    """Semelhança do nome que menos casa, na melhor ordem: os dois times precisam bater."""
+    casa, _, fora = jogo.partition(" x ")
+    esq, dir_ = nomes
+    return max(
+        min(_parecido(esq, casa), _parecido(dir_, fora)),
+        min(_parecido(esq, fora), _parecido(dir_, casa)),
+    )
+
+
 def ordem_da_transmissao(arquivo, casa, fora):
     """True se a transmissão mostra o visitante do site à esquerda; None se não deu para ler.
 
@@ -371,6 +381,10 @@ def ordem_da_transmissao(arquivo, casa, fora):
 # Reconhecer o jogo pelos nomes: nota mínima (de 2) e folga sobre o segundo colocado.
 NOTA_JOGO = 1.0
 FOLGA_JOGO = 0.3
+# No desempate, o nome que menos casa ainda precisa parecer com o time e ganhar com folga
+# (27/11: "CIDREIRA FUT" deu 0,55 com Projeto Futsal Cidreira e 0,27 com UPGRADE).
+LADO_MINIMO = 0.5
+FOLGA_LADO = 0.2
 # Abaixo disso, os nomes da tela não são do jogo acompanhado (outro jogo na live).
 # Nos testes (13 e 16/11), nomes de outro jogo deram de 0,4 a 0,8; o jogo certo, 1,8.
 NOTA_OUTRO_JOGO = 0.9
@@ -387,9 +401,17 @@ def jogo_na_tela(nomes, jogos):
     if len(empatados) > 1:
         # Mesmos times em duas categorias no dia (SUB 11 e SUB 13 Cidreira x Renascer,
         # 27/11): vale o primeiro da lista, que é o acompanhado ou o marcado mais cedo.
-        if len({_normalizar(jogos[i]["jogo"]) for i in empatados}) > 1:
-            return None
-        return jogos[min(empatados)]
+        primeiro = {}
+        for i in sorted(empatados):
+            primeiro.setdefault(_normalizar(jogos[i]["jogo"]), i)
+        if len(primeiro) == 1:
+            return jogos[min(empatados)]
+        # Um time em comum empata a soma ("CIDREIRA FUT x RENASCER" contra Cidreira x
+        # Renascer e UPGRADE x RENASCER, 27/11): vale o jogo em que os dois nomes batem.
+        fracos = sorted(((_lado_fraco(nomes, jogos[i]["jogo"]), i) for i in primeiro.values()), reverse=True)
+        if fracos[0][0] >= LADO_MINIMO and fracos[0][0] - fracos[1][0] >= FOLGA_LADO:
+            return jogos[fracos[0][1]]
+        return None
     return jogos[notas[0][1]]
 
 
