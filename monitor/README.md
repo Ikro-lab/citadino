@@ -17,6 +17,9 @@ notificação "Gol de …?" para aprovar e escolher o autor (`src/lib/gols-suger
   admins recebem o aviso para conferir as súmulas.
 - Sem jogo ao vivo no site, olha a live dos jogos de hoje uma vez por minuto
   (`proximas` no GET): placar de um deles na tela por 2 olhadas seguidas, inicia.
+  Ao iniciar (ou trocar), manda o período e o cronômetro do placar ("2T 04:53"):
+  o site põe o início no passado, e o jogo pego no meio não fica com relógio
+  zerado nem tem o FIM DE JOGO recusado por "cedo demais".
 - Usa só a senha `MONITOR_SECRET` (a mesma da Vercel), nunca o banco.
 
 ## Instalar (Windows 10/11)

@@ -265,12 +265,13 @@ def ler_tempo(arquivo):
     r, _ = ocr(c)
     texto = " ".join(t for _caixa, t, _conf in r or [])
     # "1T 02:54" ou, sem cronômetro, "1º TEMPO" (o OCR lê "1°TEMPO", 20/11).
-    periodo = re.search(r"(?<!\d)([12])\s*[º°ªoO]?\s*[Tt]", texto)
+    # O "1" do "1T" às vezes sai como "I" ou "l" ("IT 14:50", 23/11).
+    periodo = re.search(r"(?<![\dA-Za-z])([12Il|])\s*[º°ªoO]?\s*[Tt]", texto)
     if not periodo:
         return None
     relogio = re.search(r"(\d{1,2})[:.](\d{2})(?!\d)", texto)
     segundos = int(relogio.group(1)) * 60 + int(relogio.group(2)) if relogio else None
-    return f"{periodo.group(1)}T", segundos
+    return f"{'2' if periodo.group(1) == '2' else '1'}T", segundos
 
 
 def momento_do_quadro(momento, segundo_video, inicio_live):
@@ -382,16 +383,37 @@ def jogo_na_tela(nomes, jogos):
     notas = sorted(((comparar(nomes, j["jogo"])[0], i) for i, j in enumerate(jogos)), reverse=True)
     if not notas or notas[0][0] < NOTA_JOGO:
         return None
-    if len(notas) > 1 and notas[0][0] - notas[1][0] < FOLGA_JOGO:
-        return None
+    empatados = [i for nota, i in notas if notas[0][0] - nota < FOLGA_JOGO]
+    if len(empatados) > 1:
+        # Mesmos times em duas categorias no dia (SUB 11 e SUB 13 Cidreira x Renascer,
+        # 27/11): vale o primeiro da lista, que é o acompanhado ou o marcado mais cedo.
+        if len({_normalizar(jogos[i]["jogo"]) for i in empatados}) > 1:
+            return None
+        return jogos[min(empatados)]
     return jogos[notas[0][1]]
 
 
-def trocar_partida(iniciar, encerrar=None, placar=None):
-    """Pede ao site para encerrar o jogo acompanhado e iniciar o da tela. True se trocou."""
+def tempo_do_quadro(quadro, momento, segundo_video, inicio_live):
+    """(período, segundos no cronômetro, hora filmada) do placar da tela, ou None sem cronômetro."""
+    try:
+        tempo = ler_tempo(quadro)
+    except Exception:  # noqa: BLE001
+        return None
+    if not tempo or tempo[1] is None:
+        return None
+    return tempo[0], tempo[1], momento_do_quadro(momento, segundo_video, inicio_live)
+
+
+def trocar_partida(iniciar, encerrar=None, placar=None, tempo=None):
+    """Pede ao site para encerrar o jogo acompanhado e iniciar o da tela. True se trocou.
+
+    `tempo` (de tempo_do_quadro) faz o site pôr o início no passado quando o jogo
+    já corria: iniciado no 2º tempo com início "agora", o FIM DE JOGO era recusado."""
     corpo = {"iniciarId": iniciar["id"], "encerrarId": encerrar["id"] if encerrar else None}
     if placar:
         corpo["placarNaTela"] = list(placar)
+    if tempo:
+        corpo["tempoNaTela"] = {"periodo": tempo[0], "segundos": tempo[1], "em": tempo[2].isoformat()}
     try:
         api("POST", "monitor/trocar", corpo)
         log.info(f"Live mudou de jogo: {(encerrar['jogo'] + ' encerrado; ') if encerrar else ''}{iniciar['jogo']} iniciado")
@@ -496,7 +518,8 @@ def acompanhar(partida, proximas=()):
                             outro = na_tela
                             if vezes_outro >= VEZES_PARA_TROCAR:
                                 inv = comparar(nomes, na_tela["jogo"])[1]
-                                if trocar_partida(na_tela, partida, (bruta[1], bruta[0]) if inv else bruta):
+                                tempo = tempo_do_quadro(quadro, momento, segundo_video, inicio_live)
+                                if trocar_partida(na_tela, partida, (bruta[1], bruta[0]) if inv else bruta, tempo):
                                     return
                                 vezes_outro = 0
             if leitura and invertida is None:
@@ -649,7 +672,8 @@ def vigiar(proximas, lives, vistos):
         candidatos = [p for p in proximas if p["videoId"] == video_id]
         try:
             live = lives.setdefault(video_id, Live(video_id))
-            live.quadro(quadro)
+            momento = agora()
+            segundo_video = live.quadro(quadro)
             placar = ler_placar(quadro)
             nomes = nomes_na_tela(quadro) if placar else None
         except Exception as e:  # noqa: BLE001 — live fora do ar ou ainda não começou
@@ -665,7 +689,10 @@ def vigiar(proximas, lives, vistos):
                  f" ({vistos[jogo['id']]}/{VEZES_PARA_INICIAR})")
         if vistos[jogo["id"]] >= VEZES_PARA_INICIAR:
             inv = comparar(nomes, jogo["jogo"])[1]
-            if trocar_partida(jogo, None, (placar[1], placar[0]) if inv else placar):
+            inicio_live = jogo.get("transmissaoInicioEm")
+            inicio_live = datetime.fromisoformat(inicio_live.replace("Z", "+00:00")) if inicio_live else None
+            tempo = tempo_do_quadro(quadro, momento, segundo_video, inicio_live)
+            if trocar_partida(jogo, None, (placar[1], placar[0]) if inv else placar, tempo):
                 vistos.clear()
                 return True
     return False

@@ -66,15 +66,49 @@ export async function partidasParaMonitor(tenantId: string) {
   return { partidas: validas(aoVivo), proximas: validas(agendadas) };
 }
 
+/** Período e cronômetro lidos no placar da live, e a hora em que aquele quadro foi filmado. */
+export type TempoNaTela = { periodo: "1T" | "2T"; segundos: number; em: Date };
+
+/** Sem o 1º tempo na tela, estimativa do que passou antes do 2º: tempo de jogo mais intervalo. */
+const PRIMEIRO_TEMPO_ESTIMADO_MS = 20 * 60_000;
+const INTERVALO_ESTIMADO_MS = 3 * 60_000;
+
+/**
+ * Horários de um jogo iniciado pela tela. Com o cronômetro: 1º tempo começou
+ * `segundos` antes do quadro; no 2º tempo, o 2º começou `segundos` antes e o
+ * início e o intervalo vão pela estimativa. Sem cronômetro (ou leitura
+ * estranha), o jogo começa agora.
+ */
+function tempoDoJogo(tempo: TempoNaTela | null) {
+  const agora = Date.now();
+  const em = tempo ? Math.min(tempo.em.getTime(), agora) : agora;
+  if (!tempo || agora - em > 10 * 60_000) return { iniciadaEm: new Date(agora), intervaloEm: null, segundoTempoEm: null };
+  const comeco = em - tempo.segundos * 1000;
+  if (tempo.periodo === "1T") return { iniciadaEm: new Date(comeco), intervaloEm: null, segundoTempoEm: null };
+  return {
+    iniciadaEm: new Date(comeco - INTERVALO_ESTIMADO_MS - PRIMEIRO_TEMPO_ESTIMADO_MS),
+    intervaloEm: new Date(comeco - INTERVALO_ESTIMADO_MS),
+    segundoTempoEm: new Date(comeco),
+  };
+}
+
 /**
  * O monitor viu na transmissão os times de outro jogo de hoje: encerra o jogo
  * que estava ao vivo nessa live (se houver) e inicia o que está na tela.
  * `placarNaTela` (casa x fora do jogo novo) só vai no aviso aos admins: gols
  * de antes da troca ficam para a mesa conferir.
+ * `tempoNaTela` (período e cronômetro do placar, e a hora daquele quadro) põe o
+ * início no passado quando o jogo já corria: sem isso, um jogo iniciado no 2º
+ * tempo ficava com início "agora" e o FIM DE JOGO era recusado (cedo demais).
  */
 export async function trocarPartidaPelaTela(
   tenantId: string,
-  t: { iniciarId: string; encerrarId: string | null; placarNaTela: [number, number] | null }
+  t: {
+    iniciarId: string;
+    encerrarId: string | null;
+    placarNaTela: [number, number] | null;
+    tempoNaTela?: TempoNaTela | null;
+  }
 ) {
   const db = getTenantPrisma(tenantId);
   const nova = await db.partida.findUnique({
@@ -98,9 +132,7 @@ export async function trocarPartidaPelaTela(
     where: { id: nova.id, status: "AGENDADA" },
     data: {
       status: "AO_VIVO",
-      iniciadaEm: new Date(),
-      intervaloEm: null,
-      segundoTempoEm: null,
+      ...tempoDoJogo(t.tempoNaTela ?? null),
       // Mesma live do jogo anterior: o início dela já é conhecido.
       transmissaoInicioEm: nova.transmissaoInicioEm ?? antiga?.transmissaoInicioEm ?? null,
     },
