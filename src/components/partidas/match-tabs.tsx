@@ -13,6 +13,7 @@ import type { LinhaClassificacao } from "@/lib/classificacao";
 import { paths } from "@/lib/tenant-path";
 import { abasPartida, nomeDoAtleta, tipoEventoLabel, type AbaPartida, type TipoEvento } from "@/lib/labels";
 import { centralizarChip } from "@/lib/centralizar-chip";
+import { PenaltisResumo } from "@/components/partidas/penaltis-resumo";
 
 const TIPOS_MOMENTOS = ["GOL", "ASSISTENCIA", "CARTAO_AMARELO", "CARTAO_VERMELHO", "SUBSTITUICAO"];
 
@@ -74,7 +75,9 @@ export function MatchTabs({
   abaInicial?: AbaPartida;
   timesEditaveis?: string[];
 }) {
-  const [aba, setAba] = useState<AbaPartida>(abaInicial);
+  const temCobrancas = partida.cobrancasPenalti.length > 0;
+  const abas = abasPartida.filter((a) => a.id !== "penaltis" || temCobrancas);
+  const [aba, setAba] = useState<AbaPartida>(abaInicial === "penaltis" && !temCobrancas ? "detalhes" : abaInicial);
   const abaAtivaRef = useRef<HTMLButtonElement>(null);
 
   // Aberta por link (?aba=classificacao), a aba pode estar fora da tela no celular.
@@ -97,7 +100,7 @@ export function MatchTabs({
         aria-label="Seções da partida"
         className="-mx-4 flex overflow-x-auto border-b border-border px-2 [scrollbar-width:none]"
       >
-        {abasPartida.map((a) => (
+        {abas.map((a) => (
           <button
             key={a.id}
             ref={aba === a.id ? abaAtivaRef : undefined}
@@ -120,6 +123,8 @@ export function MatchTabs({
       )}
 
       {aba === "lances" && <EventTimeline partida={partida} tenantSlug={tenantSlug} />}
+
+      {aba === "penaltis" && <PenaltisResumo partida={partida} tenantSlug={tenantSlug} />}
 
       {aba === "escalacao" && (
         <Card>

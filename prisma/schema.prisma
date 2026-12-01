@@ -90,6 +90,7 @@ model Tenant {
   pushSubs       PushSubscription[]
   golsSugeridos  GolSugerido[]
   curtidasGol    CurtidaGol[]
+  cobrancasPenalti CobrancaPenalti[]
 }
 
 model User {
@@ -236,6 +237,7 @@ model Time {
   eventos       EventoPartida[]
   solicitacoes  SolicitacaoTime[]
   inscricoes    InscricaoAtleta[]
+  cobrancasPenalti CobrancaPenalti[]
 
   @@index([tenantId])
 }
@@ -292,6 +294,7 @@ model Atleta {
   eventos       EventoPartida[] @relation("EventoAtleta")
   /// Substituições em que este atleta entrou em quadra.
   entradas      EventoPartida[] @relation("EventoAtletaEntra")
+  cobrancasPenalti CobrancaPenalti[]
   inscricao     InscricaoAtleta?
   votosRecebidos EnqueteOpcao[]
 
@@ -381,6 +384,7 @@ model Partida {
   eventos       EventoPartida[]
   lembretes     LembreteEnviado[]
   golsSugeridos GolSugerido[]
+  cobrancasPenalti CobrancaPenalti[]
 
   @@index([tenantId, categoriaId])
   // Feed do dia (filtra por data) e forma recente de cada time.
@@ -538,4 +542,26 @@ model LembreteEnviado {
 
   @@unique([subscriptionId, partidaId])
   @@index([partidaId])
+}
+
+/// Uma cobrança da disputa de pênaltis, na ordem em que foi batida. O vídeo
+/// (link do YouTube com &t= no chute, como os gols) aparece na página de
+/// pênaltis do jogo, um por tela.
+model CobrancaPenalti {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  partidaId  String
+  partida    Partida  @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  timeId     String
+  time       Time     @relation(fields: [timeId], references: [id])
+  atletaId   String?
+  atleta     Atleta?  @relation(fields: [atletaId], references: [id], onDelete: SetNull)
+  ordem      Int
+  convertido Boolean
+  videoUrl   String?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([partidaId, ordem])
 }

@@ -20,6 +20,7 @@ const TENANT_SCOPED_MODELS = new Set([
   "PushSubscription",
   "GolSugerido",
   "CurtidaGol",
+  "CobrancaPenalti",
 ]);
 
 const READ_OR_MUTATE_EXISTING_OPS = new Set([
