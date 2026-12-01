@@ -44,7 +44,10 @@ export default async function ClassificacaoPage({
       ? db.partida.findMany({
           where: { categoriaId, fase: { not: "GRUPOS" } },
           orderBy: { dataHora: "asc" },
-          include: { timeCasa: { select: { nome: true } }, timeFora: { select: { nome: true } } },
+          include: {
+            timeCasa: { select: { nome: true, escudoUrl: true } },
+            timeFora: { select: { nome: true, escudoUrl: true } },
+          },
         })
       : Promise.resolve([]),
     // Elenco público: só nome, número, posição e foto (o resto fica no perfil do atleta).

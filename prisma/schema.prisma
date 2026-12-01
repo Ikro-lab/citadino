@@ -358,6 +358,9 @@ model Partida {
   placarCasa    Int      @default(0)
   placarFora    Int      @default(0)
   golsCasaDetalhe Int?
+  /// Disputa de pênaltis depois do empate no tempo normal (mata-mata). Vazio = não houve.
+  penaltisCasa  Int?
+  penaltisFora  Int?
   linkTransmissaoUrl String?
   /// Quando a live do YouTube começou — base para o link do minuto de cada gol.
   transmissaoInicioEm DateTime?

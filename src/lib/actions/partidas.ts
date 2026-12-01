@@ -209,6 +209,37 @@ export async function encerrarPartida(id: string) {
   });
 }
 
+/**
+ * Resultado da disputa de pênaltis (jogo empatado no tempo normal). Os dois
+ * campos vazios apagam a disputa lançada por engano.
+ */
+export async function setPenaltis(id: string, formData: FormData) {
+  const session = await requireAdmin();
+  const db = getTenantPrisma(session.user.tenantId!);
+  const tenantSlug = session.user.tenantSlug!;
+  const ler = (campo: string) => {
+    const texto = String(formData.get(campo) ?? "").trim();
+    if (texto === "") return null;
+    const n = Number(texto);
+    if (!Number.isInteger(n) || n < 0 || n > 99) throw new Error("Pênaltis precisam ser um número de 0 a 99.");
+    return n;
+  };
+  const penaltisCasa = ler("penaltisCasa");
+  const penaltisFora = ler("penaltisFora");
+  if ((penaltisCasa === null) !== (penaltisFora === null)) throw new Error("Preencha os pênaltis dos dois times.");
+  if (penaltisCasa !== null && penaltisCasa === penaltisFora) throw new Error("A disputa de pênaltis não termina empatada.");
+
+  const partida = await db.partida.findUniqueOrThrow({ where: { id } });
+  if (penaltisCasa !== null && partida.placarCasa !== partida.placarFora) {
+    throw new Error("Pênaltis só depois de empate no tempo normal.");
+  }
+  await db.partida.update({ where: { id }, data: { penaltisCasa, penaltisFora } });
+  revalidatePath(paths.admin.partidaSumula(tenantSlug, id));
+  revalidatePath(paths.partida(tenantSlug, id));
+  revalidatePath(paths.home(tenantSlug));
+  revalidatePath(paths.classificacao(tenantSlug));
+}
+
 export async function adiarPartida(id: string) {
   const session = await requireAdmin();
   const db = getTenantPrisma(session.user.tenantId!);

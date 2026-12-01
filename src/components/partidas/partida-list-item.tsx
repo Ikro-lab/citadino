@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { formatDataHoraCurta } from "@/lib/date-utils";
 import { statusPartida, type StatusPartida } from "@/lib/labels";
+import { textoPenaltis } from "@/lib/resultado";
 
 /**
  * Linha de partida dos painéis (admin/treinador). No celular os botões de
@@ -15,6 +16,8 @@ export function PartidaListItem({
     dataHora: Date;
     placarCasa: number;
     placarFora: number;
+    penaltisCasa?: number | null;
+    penaltisFora?: number | null;
     timeCasa: { nome: string };
     timeFora: { nome: string };
     categoria?: { nome: string };
@@ -32,6 +35,9 @@ export function PartidaListItem({
           <span className="font-display text-lg font-bold tabular-nums">
             {temPlacar ? `${partida.placarCasa} x ${partida.placarFora}` : "x"}
           </span>{" "}
+          {temPlacar && textoPenaltis(partida) && (
+            <span className="text-sm text-muted tabular-nums">({textoPenaltis(partida)}) </span>
+          )}
           {partida.timeFora.nome}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">

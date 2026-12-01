@@ -4,10 +4,21 @@ import { Escudo } from "@/components/times/escudo";
 import { LiveMinuto } from "@/components/partidas/live-minuto";
 import { TIMEZONE, formatHora } from "@/lib/date-utils";
 import type { PartidaDetalhe } from "@/lib/partidas";
+import { classeEliminado, eliminado, textoPenaltis, vencedor } from "@/lib/resultado";
 
-function LadoTime({ nome, escudoUrl, apagado }: { nome: string; escudoUrl: string | null; apagado: boolean }) {
+function LadoTime({
+  nome,
+  escudoUrl,
+  apagado,
+  eliminado,
+}: {
+  nome: string;
+  escudoUrl: string | null;
+  apagado: boolean;
+  eliminado: boolean;
+}) {
   return (
-    <div className="flex min-w-0 flex-col items-center gap-2">
+    <div className={cn("flex min-w-0 flex-col items-center gap-2", eliminado && classeEliminado)}>
       <Escudo nome={nome} escudoUrl={escudoUrl} size={56} />
       <span className={cn("line-clamp-2 text-sm leading-tight font-medium", apagado && "text-muted")}>{nome}</span>
     </div>
@@ -18,8 +29,11 @@ export function MatchHeader({ partida }: { partida: PartidaDetalhe }) {
   const aoVivo = partida.status === "AO_VIVO";
   const encerrada = partida.status === "ENCERRADA";
   const showPlacar = partida.status !== "AGENDADA" && partida.status !== "ADIADA";
-  const casaPerde = encerrada && partida.placarCasa < partida.placarFora;
-  const foraPerde = encerrada && partida.placarFora < partida.placarCasa;
+  const ganhou = vencedor(partida);
+  const casaPerde = ganhou === "fora";
+  const foraPerde = ganhou === "casa";
+  const fora = eliminado(partida);
+  const penaltis = textoPenaltis(partida);
   const previstoEm = partida.status === "AGENDADA" ? partida.previstoEm : null;
 
   const data = new Date(partida.dataHora).toLocaleDateString("pt-BR", {
@@ -37,7 +51,12 @@ export function MatchHeader({ partida }: { partida: PartidaDetalhe }) {
       </p>
 
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-start gap-2 text-center">
-        <LadoTime nome={partida.timeCasa.nome} escudoUrl={partida.timeCasa.escudoUrl} apagado={casaPerde} />
+        <LadoTime
+          nome={partida.timeCasa.nome}
+          escudoUrl={partida.timeCasa.escudoUrl}
+          apagado={casaPerde}
+          eliminado={fora === "casa"}
+        />
 
         <div className="flex min-w-24 flex-col items-center gap-1.5">
           {showPlacar ? (
@@ -62,6 +81,8 @@ export function MatchHeader({ partida }: { partida: PartidaDetalhe }) {
             </p>
           )}
 
+          {penaltis && <p className="text-sm font-semibold text-muted tabular-nums">{penaltis}</p>}
+
           <div className="text-xs">
             {aoVivo ? (
               <LiveMinuto partida={partida} />
@@ -79,7 +100,12 @@ export function MatchHeader({ partida }: { partida: PartidaDetalhe }) {
           </div>
         </div>
 
-        <LadoTime nome={partida.timeFora.nome} escudoUrl={partida.timeFora.escudoUrl} apagado={foraPerde} />
+        <LadoTime
+          nome={partida.timeFora.nome}
+          escudoUrl={partida.timeFora.escudoUrl}
+          apagado={foraPerde}
+          eliminado={fora === "fora"}
+        />
       </div>
 
       {partida.linkTransmissaoUrl && (

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { EventoIcon } from "@/components/partidas/evento-icon";
+import { textoPenaltis } from "@/lib/resultado";
 import { nomeDoAtleta, statusPartida, tipoEventoLabel, type StatusPartida, type TipoEvento } from "@/lib/labels";
 
 /** Cabeçalho de placar das súmulas (admin e treinador). */
@@ -12,12 +13,15 @@ export function SumulaPlacar({
     segundoTempoEm?: Date | null;
     placarCasa: number;
     placarFora: number;
+    penaltisCasa?: number | null;
+    penaltisFora?: number | null;
     timeCasa: { nome: string };
     timeFora: { nome: string };
     categoria: { nome: string };
   };
 }) {
   const status = statusPartida[partida.status];
+  const penaltis = textoPenaltis(partida);
   const label =
     partida.status !== "AO_VIVO"
       ? status.label
@@ -43,6 +47,7 @@ export function SumulaPlacar({
         </p>
         <p className="line-clamp-2 text-sm font-semibold">{partida.timeFora.nome}</p>
       </div>
+      {penaltis && <p className="mt-1 text-center text-sm font-semibold text-muted tabular-nums">{penaltis}</p>}
     </>
   );
 }

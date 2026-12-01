@@ -6,6 +6,7 @@ import { getTenantBySlug } from "@/lib/tenant";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { SumulaForm } from "@/components/partidas/sumula-form";
 import { SumulaPlacar, EventoRegistrado } from "@/components/partidas/sumula-parts";
@@ -20,6 +21,7 @@ import {
   iniciarSegundoTempo,
   encerrarPartida,
   adiarPartida,
+  setPenaltis,
   deleteEvento,
   setEventoAtleta,
 } from "@/lib/actions/partidas";
@@ -130,6 +132,50 @@ export default async function SumulaPage({
           </div>
         )}
       </Card>
+
+      {/* Empate no tempo normal: o mata-mata decide nos pênaltis. */}
+      {(partida.status === "AO_VIVO" || partida.status === "ENCERRADA") && partida.placarCasa === partida.placarFora && (
+        <Card>
+          <h2 className="mb-1 font-semibold">Pênaltis</h2>
+          <p className="mb-3 text-xs text-muted">
+            Gols de cada time na disputa. Deixe os dois em branco e salve para apagar.
+          </p>
+          <form action={setPenaltis.bind(null, id)} className="flex flex-col gap-3">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+              <div>
+                <Label htmlFor="penaltisCasa">{partida.timeCasa.nome}</Label>
+                <Input
+                  id="penaltisCasa"
+                  name="penaltisCasa"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={99}
+                  defaultValue={partida.penaltisCasa ?? ""}
+                  className="text-center"
+                />
+              </div>
+              <span className="pb-3 text-muted">x</span>
+              <div>
+                <Label htmlFor="penaltisFora">{partida.timeFora.nome}</Label>
+                <Input
+                  id="penaltisFora"
+                  name="penaltisFora"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={99}
+                  defaultValue={partida.penaltisFora ?? ""}
+                  className="text-center"
+                />
+              </div>
+            </div>
+            <Button type="submit" variant="secondary" size="lg" className="w-full">
+              Salvar pênaltis
+            </Button>
+          </form>
+        </Card>
+      )}
 
       {/* Antes e durante o jogo, a live fica no topo: precisa estar configurada antes do 1º gol. */}
       {partida.status !== "ENCERRADA" && <TransmissaoCard partida={partida} />}
