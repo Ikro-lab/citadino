@@ -3,15 +3,20 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { paths } from "@/lib/tenant-path";
+import { Escudo } from "@/components/times/escudo";
+import { cn } from "@/lib/utils";
 import type { FaseProjetada, Vaga } from "@/lib/chaveamento";
+import { classeEliminado, eliminado, temPenaltis } from "@/lib/resultado";
 
 type PartidaChave = {
   id: string;
   fase: string;
-  timeCasa: { nome: string };
-  timeFora: { nome: string };
+  timeCasa: { nome: string; escudoUrl: string | null };
+  timeFora: { nome: string; escudoUrl: string | null };
   placarCasa: number;
   placarFora: number;
+  penaltisCasa: number | null;
+  penaltisFora: number | null;
   status: string;
 };
 
@@ -68,17 +73,33 @@ export function BracketView({
             <p className="mb-2 text-center text-sm font-semibold text-muted">{faseLabel[fase]}</p>
             <div className="flex flex-col gap-3">
               {jogos.length > 0
-                ? jogos.map((p) => (
+                ? jogos.map((p) => {
+                    const fora = eliminado(p);
+                    const penaltis = temPenaltis(p);
+                    const linha = (lado: "casa" | "fora") => {
+                      const time = lado === "casa" ? p.timeCasa : p.timeFora;
+                      const gols = lado === "casa" ? p.placarCasa : p.placarFora;
+                      const pen = lado === "casa" ? p.penaltisCasa : p.penaltisFora;
+                      return (
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span className={cn("flex min-w-0 items-center gap-2", fora === lado && classeEliminado)}>
+                            <Escudo nome={time.nome} escudoUrl={time.escudoUrl} size={18} />
+                            <span className="truncate">{time.nome}</span>
+                          </span>
+                          {p.status !== "AGENDADA" && (
+                            <span className={cn("shrink-0 font-bold", fora === lado && "text-muted")}>
+                              {penaltis && <span className="mr-1 text-[11px] font-semibold text-muted">({pen})</span>}
+                              {gols}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    };
+                    return (
                     <Link key={p.id} href={paths.partida(tenantSlug, p.id)}>
-                      <Card className="p-3 tabular-nums hover:border-accent/50">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="truncate">{p.timeCasa.nome}</span>
-                          {p.status !== "AGENDADA" && <span className="font-bold">{p.placarCasa}</span>}
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="truncate">{p.timeFora.nome}</span>
-                          {p.status !== "AGENDADA" && <span className="font-bold">{p.placarFora}</span>}
-                        </div>
+                      <Card className="flex flex-col gap-1 p-3 tabular-nums hover:border-accent/50">
+                        {linha("casa")}
+                        {linha("fora")}
                         {p.status === "AO_VIVO" && (
                           <Badge variant="live" pulse className="mt-2">
                             Ao vivo
@@ -86,7 +107,8 @@ export function BracketView({
                         )}
                       </Card>
                     </Link>
-                  ))
+                    );
+                  })
                 : projetados.map((j) => (
                     <Card key={j.rotulo} className="flex flex-col gap-1 p-3 text-sm">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">{j.rotulo}</span>
