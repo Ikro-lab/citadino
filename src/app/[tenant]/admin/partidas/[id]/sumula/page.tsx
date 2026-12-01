@@ -6,7 +6,7 @@ import { getTenantBySlug } from "@/lib/tenant";
 import { getTenantPrisma } from "@/lib/tenant-prisma";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { SumulaForm } from "@/components/partidas/sumula-form";
 import { SumulaPlacar, EventoRegistrado } from "@/components/partidas/sumula-parts";
@@ -22,6 +22,8 @@ import {
   encerrarPartida,
   adiarPartida,
   setPenaltis,
+  addCobrancaPenalti,
+  deleteCobrancaPenalti,
   deleteEvento,
   setEventoAtleta,
 } from "@/lib/actions/partidas";
@@ -46,6 +48,7 @@ export default async function SumulaPage({
       categoria: { select: { nome: true } },
       timeCasa: { include: { atletas: { orderBy: { numero: "asc" }, omit: { documentoUrl: true, comprovanteEnderecoUrl: true } } } },
       timeFora: { include: { atletas: { orderBy: { numero: "asc" }, omit: { documentoUrl: true, comprovanteEnderecoUrl: true } } } },
+      cobrancasPenalti: { orderBy: { ordem: "asc" }, include: { atleta: true } },
       eventos: {
         orderBy: { minuto: "asc" },
         include: { atleta: true, time: { select: { nome: true } } },
@@ -137,41 +140,127 @@ export default async function SumulaPage({
       {(partida.status === "AO_VIVO" || partida.status === "ENCERRADA") && partida.placarCasa === partida.placarFora && (
         <Card>
           <h2 className="mb-1 font-semibold">Pênaltis</h2>
-          <p className="mb-3 text-xs text-muted">
-            Gols de cada time na disputa. Deixe os dois em branco e salve para apagar.
-          </p>
-          <form action={setPenaltis.bind(null, id)} className="flex flex-col gap-3">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+          {partida.cobrancasPenalti.length > 0 ? (
+            <>
+              <p className="mb-3 text-sm tabular-nums">
+                {partida.timeCasa.nome} {partida.penaltisCasa ?? 0} x {partida.penaltisFora ?? 0} {partida.timeFora.nome}
+                <span className="text-muted">, pela soma das cobranças</span>
+              </p>
+              <ol className="mb-4 flex flex-col gap-2">
+                {partida.cobrancasPenalti.map((c) => (
+                  <li key={c.id} className="flex items-center gap-2 rounded-xl bg-field px-3 py-2 text-sm">
+                    <span className="w-6 shrink-0 text-xs font-semibold text-muted tabular-nums">{c.ordem}ª</span>
+                    <span className={c.convertido ? "font-semibold text-success" : "font-semibold text-danger"}>
+                      {c.convertido ? "Gol" : "Perdeu"}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {c.atleta ? `${nomeDoAtleta(c.atleta)} · ` : ""}
+                      {c.timeId === partida.timeCasaId ? partida.timeCasa.nome : partida.timeFora.nome}
+                    </span>
+                    {c.videoUrl && <span className="shrink-0 text-xs text-muted">vídeo</span>}
+                    <DeleteButton action={deleteCobrancaPenalti.bind(null, c.id, id)} />
+                  </li>
+                ))}
+              </ol>
+              <Link href={paths.penaltis(tenantSlug, id)} className={`${acaoLinkClass} mb-4`}>
+                Ver a página dos pênaltis
+              </Link>
+            </>
+          ) : (
+            <details className="mb-4">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">
+                Só o placar, sem lançar cobrança por cobrança
+              </summary>
+              <p className="mb-3 text-xs text-muted">
+                Gols de cada time na disputa. Deixe os dois em branco e salve para apagar.
+              </p>
+              <form action={setPenaltis.bind(null, id)} className="flex flex-col gap-3">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+                  <div>
+                    <Label htmlFor="penaltisCasa">{partida.timeCasa.nome}</Label>
+                    <Input
+                      id="penaltisCasa"
+                      name="penaltisCasa"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={99}
+                      defaultValue={partida.penaltisCasa ?? ""}
+                      className="text-center"
+                    />
+                  </div>
+                  <span className="pb-3 text-muted">x</span>
+                  <div>
+                    <Label htmlFor="penaltisFora">{partida.timeFora.nome}</Label>
+                    <Input
+                      id="penaltisFora"
+                      name="penaltisFora"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={99}
+                      defaultValue={partida.penaltisFora ?? ""}
+                      className="text-center"
+                    />
+                  </div>
+                </div>
+                <Button type="submit" variant="secondary" size="lg" className="w-full">
+                  Salvar pênaltis
+                </Button>
+              </form>
+            </details>
+          )}
+
+          <h3 className="mb-2 text-sm font-semibold">
+            Lançar a {partida.cobrancasPenalti.length + 1}ª cobrança
+          </h3>
+          <form action={addCobrancaPenalti.bind(null, id)} className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label htmlFor="penaltisCasa">{partida.timeCasa.nome}</Label>
-                <Input
-                  id="penaltisCasa"
-                  name="penaltisCasa"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={99}
-                  defaultValue={partida.penaltisCasa ?? ""}
-                  className="text-center"
-                />
+                <Label htmlFor="cobrancaTime">Time</Label>
+                <Select id="cobrancaTime" name="timeId" required defaultValue="">
+                  <option value="" disabled>
+                    Escolha
+                  </option>
+                  <option value={partida.timeCasaId}>{partida.timeCasa.nome}</option>
+                  <option value={partida.timeForaId}>{partida.timeFora.nome}</option>
+                </Select>
               </div>
-              <span className="pb-3 text-muted">x</span>
               <div>
-                <Label htmlFor="penaltisFora">{partida.timeFora.nome}</Label>
-                <Input
-                  id="penaltisFora"
-                  name="penaltisFora"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={99}
-                  defaultValue={partida.penaltisFora ?? ""}
-                  className="text-center"
-                />
+                <Label htmlFor="cobrancaResultado">Resultado</Label>
+                <Select id="cobrancaResultado" name="convertido" required defaultValue="sim">
+                  <option value="sim">Gol</option>
+                  <option value="nao">Perdeu</option>
+                </Select>
               </div>
             </div>
-            <Button type="submit" variant="secondary" size="lg" className="w-full">
-              Salvar pênaltis
+            <div>
+              <Label htmlFor="cobrancaAtleta">Quem bateu (opcional)</Label>
+              <Select id="cobrancaAtleta" name="atletaId" defaultValue="">
+                <option value="">Não sei</option>
+                {[partida.timeCasa, partida.timeFora].map((t) => (
+                  <optgroup key={t.id} label={t.nome}>
+                    {t.atletas.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.numero} · {nomeDoAtleta(a)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="cobrancaVideo">Vídeo (opcional)</Label>
+              <Input
+                id="cobrancaVideo"
+                name="videoUrl"
+                type="url"
+                inputMode="url"
+                placeholder="Link do YouTube no segundo do chute (&t=...)"
+              />
+            </div>
+            <Button type="submit" size="lg" className="w-full">
+              Lançar cobrança
             </Button>
           </form>
         </Card>

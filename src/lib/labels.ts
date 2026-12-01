@@ -27,6 +27,8 @@ export const tipoEventoLabel: Record<TipoEvento, string> = {
 export const abasPartida = [
   { id: "detalhes", label: "Detalhes" },
   { id: "lances", label: "Linha do tempo" },
+  // Só aparece em jogo com disputa de pênaltis cadastrada.
+  { id: "penaltis", label: "Pênaltis" },
   { id: "escalacao", label: "Escalação" },
   { id: "classificacao", label: "Classificação" },
 ] as const;

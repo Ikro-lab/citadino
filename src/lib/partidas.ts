@@ -157,6 +157,17 @@ async function buscarPartidaDetalhe(tenantId: string, id: string) {
         },
       },
       categoria: { select: { id: true, nome: true } },
+      cobrancasPenalti: {
+        orderBy: { ordem: "asc" },
+        select: {
+          id: true,
+          ordem: true,
+          timeId: true,
+          convertido: true,
+          videoUrl: true,
+          atleta: { select: { id: true, nome: true, apelido: true, numero: true } },
+        },
+      },
       eventos: {
         orderBy: { minuto: "asc" },
         include: {

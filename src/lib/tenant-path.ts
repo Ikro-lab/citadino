@@ -14,6 +14,8 @@ export const paths = {
   convite: (t: string, token: string) => `/${t}/convite/${token}`,
   atleta: (t: string, id: string) => `/${t}/atleta/${id}`,
   partida: (t: string, id: string) => `/${t}/partida/${id}`,
+  /** Disputa de pênaltis em vídeo, uma cobrança por tela. `c`: abre nessa cobrança (ordem). */
+  penaltis: (t: string, id: string, c?: number) => `/${t}/partida/${id}/penaltis${c ? `?c=${c}` : ""}`,
   /** Página de um gol (clipe e placar), o link que se compartilha. */
   gol: (t: string, id: string) => `/${t}/gol/${id}`,
   /**

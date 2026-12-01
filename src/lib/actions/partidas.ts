@@ -240,6 +240,81 @@ export async function setPenaltis(id: string, formData: FormData) {
   revalidatePath(paths.classificacao(tenantSlug));
 }
 
+/** Com cobranças cadastradas, o placar da disputa é a soma delas. */
+async function sincronizarPenaltis(db: TenantDb, partidaId: string) {
+  const partida = await db.partida.findUniqueOrThrow({
+    where: { id: partidaId },
+    select: { timeCasaId: true, cobrancasPenalti: { select: { timeId: true, convertido: true } } },
+  });
+  const cobrancas = partida.cobrancasPenalti;
+  const gols = (timeId: string) => cobrancas.filter((c) => c.convertido && c.timeId === timeId).length;
+  await db.partida.update({
+    where: { id: partidaId },
+    data:
+      cobrancas.length === 0
+        ? { penaltisCasa: null, penaltisFora: null }
+        : {
+            penaltisCasa: gols(partida.timeCasaId),
+            penaltisFora: cobrancas.filter((c) => c.convertido).length - gols(partida.timeCasaId),
+          },
+  });
+}
+
+function revalidarPenaltis(tenantSlug: string, partidaId: string) {
+  revalidatePath(paths.admin.partidaSumula(tenantSlug, partidaId));
+  revalidatePath(paths.partida(tenantSlug, partidaId));
+  revalidatePath(paths.penaltis(tenantSlug, partidaId));
+  revalidatePath(paths.home(tenantSlug));
+  revalidatePath(paths.classificacao(tenantSlug));
+}
+
+/** Uma cobrança da disputa de pênaltis, sempre no fim da fila (ordem seguinte). */
+export async function addCobrancaPenalti(partidaId: string, formData: FormData) {
+  const session = await requireAdmin();
+  const tenantId = session.user.tenantId!;
+  const db = getTenantPrisma(tenantId);
+  const partida = await db.partida.findUniqueOrThrow({ where: { id: partidaId } });
+  if (partida.placarCasa !== partida.placarFora) throw new Error("Pênaltis só depois de empate no tempo normal.");
+
+  const timeId = String(formData.get("timeId") ?? "");
+  if (timeId !== partida.timeCasaId && timeId !== partida.timeForaId) throw new Error("Escolha o time que bateu.");
+  const atletaId = String(formData.get("atletaId") ?? "") || null;
+  if (atletaId) {
+    const atleta = await db.atleta.findUnique({ where: { id: atletaId }, select: { timeId: true } });
+    if (atleta?.timeId !== timeId) throw new Error("O batedor não é desse time.");
+  }
+  const videoUrl = String(formData.get("videoUrl") ?? "").trim() || null;
+  if (videoUrl && !/^https?:\/\//.test(videoUrl)) throw new Error("O vídeo precisa ser um link (https://...).");
+
+  const ultima = await db.cobrancaPenalti.findFirst({ where: { partidaId }, orderBy: { ordem: "desc" } });
+  await db.cobrancaPenalti.create({
+    data: {
+      tenantId,
+      partidaId,
+      timeId,
+      atletaId,
+      ordem: (ultima?.ordem ?? 0) + 1,
+      convertido: formData.get("convertido") === "sim",
+      videoUrl,
+    },
+  });
+  await sincronizarPenaltis(db, partidaId);
+  revalidarPenaltis(session.user.tenantSlug!, partidaId);
+}
+
+export async function deleteCobrancaPenalti(cobrancaId: string, partidaId: string) {
+  const session = await requireAdmin();
+  const db = getTenantPrisma(session.user.tenantId!);
+  const apagada = await db.cobrancaPenalti.delete({ where: { id: cobrancaId } });
+  // As seguintes sobem uma posição: a fila continua 1ª, 2ª, 3ª...
+  await db.cobrancaPenalti.updateMany({
+    where: { partidaId, ordem: { gt: apagada.ordem } },
+    data: { ordem: { decrement: 1 } },
+  });
+  await sincronizarPenaltis(db, partidaId);
+  revalidarPenaltis(session.user.tenantSlug!, partidaId);
+}
+
 export async function adiarPartida(id: string) {
   const session = await requireAdmin();
   const db = getTenantPrisma(session.user.tenantId!);
