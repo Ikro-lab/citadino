@@ -96,6 +96,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tenant:
     fora: montarTime(partida.timeFora),
     placarCasa: partida.placarCasa,
     placarFora: partida.placarFora,
+    penaltisCasa: partida.penaltisCasa,
+    penaltisFora: partida.penaltisFora,
     eventos: partida.eventos,
     geradaEm: agora.toLocaleString("pt-BR", { timeZone: TZ, dateStyle: "short", timeStyle: "short" }),
   });

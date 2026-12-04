@@ -27,6 +27,9 @@ export type SumulaDados = {
   fora: SumulaTime;
   placarCasa: number;
   placarFora: number;
+  /** Disputa de pênaltis (mata-mata empatado), quando houve. */
+  penaltisCasa?: number | null;
+  penaltisFora?: number | null;
   eventos: SumulaEvento[];
   geradaEm: string;
 };
@@ -123,14 +126,18 @@ export async function gerarSumulaPdf(d: SumulaDados): Promise<Uint8Array> {
   y -= 38;
 
   // Resultado.
-  caixa(M, y - 44, LARGURA, 44);
+  const temPenaltis = d.penaltisCasa != null && d.penaltisFora != null;
+  const altResultado = temPenaltis ? 56 : 44;
+  caixa(M, y - altResultado, LARGURA, altResultado);
   escrever(d.status === "ENCERRADA" ? "RESULTADO FINAL" : "PLACAR", A4.w / 2, y - 10, { s: 6.5, cor: CINZA, alinhar: "centro" });
   const placar = `${d.placarCasa}  x  ${d.placarFora}`;
   escrever(placar, A4.w / 2, y - 34, { f: negrito, s: 20, alinhar: "centro" });
   const lado = (LARGURA - largura(placar, negrito, 20)) / 2 - 16;
   escrever(d.casa.nome, A4.w / 2 - largura(placar, negrito, 20) / 2 - 12, y - 31, { f: negrito, s: 11, alinhar: "dir", max: lado });
   escrever(d.fora.nome, A4.w / 2 + largura(placar, negrito, 20) / 2 + 12, y - 31, { f: negrito, s: 11, max: lado });
-  y -= 54;
+  if (temPenaltis)
+    escrever(`Pênaltis: ${d.penaltisCasa} x ${d.penaltisFora}`, A4.w / 2, y - 48, { f: negrito, s: 9, alinhar: "centro" });
+  y -= altResultado + 10;
 
   // Contagem por atleta.
   const conta = (tipo: string) => {
