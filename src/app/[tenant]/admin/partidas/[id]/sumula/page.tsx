@@ -32,6 +32,7 @@ import { CompartilharGol } from "@/components/partidas/compartilhar-gol";
 import { nomeDoAtleta } from "@/lib/labels";
 import { tempoDeJogo } from "@/lib/escalacao";
 import { STATUS_ESPERANDO } from "@/lib/gols-sugeridos";
+import { atletasDoJogo, comNumeroDoDia, mapaDeNumeros } from "@/lib/numeracao";
 
 export default async function SumulaPage({
   params,
@@ -53,6 +54,7 @@ export default async function SumulaPage({
         orderBy: { minuto: "asc" },
         include: { atleta: true, time: { select: { nome: true } } },
       },
+      relacionados: { select: { atletaId: true, timeId: true, numero: true } },
     },
   });
 
@@ -64,14 +66,23 @@ export default async function SumulaPage({
   });
 
   const suspensos = await getAtletasSuspensosIds(tenant.id, partida.categoriaId, partida);
+  // Lances usam o número do dia (súmula de antes do jogo) e, se o time foi
+  // relacionado, só quem foi marcado para jogar.
+  const numeros = mapaDeNumeros(partida.relacionados);
   const timeCasaDisponivel = {
     ...partida.timeCasa,
-    atletas: partida.timeCasa.atletas.filter((a) => !suspensos.has(a.id)),
+    atletas: atletasDoJogo(partida.timeCasa.atletas, partida.timeCasaId, partida.relacionados).filter(
+      (a) => !suspensos.has(a.id)
+    ),
   };
   const timeForaDisponivel = {
     ...partida.timeFora,
-    atletas: partida.timeFora.atletas.filter((a) => !suspensos.has(a.id)),
+    atletas: atletasDoJogo(partida.timeFora.atletas, partida.timeForaId, partida.relacionados).filter(
+      (a) => !suspensos.has(a.id)
+    ),
   };
+  const relacionadosCasa = partida.relacionados.filter((r) => r.timeId === partida.timeCasaId).length;
+  const relacionadosFora = partida.relacionados.length - relacionadosCasa;
   const suspensosNestaPartida = [...partida.timeCasa.atletas, ...partida.timeFora.atletas].filter(
     (a) => suspensos.has(a.id)
   );
@@ -94,6 +105,32 @@ export default async function SumulaPage({
 
       <Card>
         <SumulaPlacar partida={partida} />
+
+        <div className="mt-4 grid gap-2">
+          <Link
+            href={paths.admin.partidaNumeracao(tenantSlug, id)}
+            className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm"
+          >
+            <span>
+              <span className="block font-semibold">Súmula: atletas e números do dia</span>
+              <span className="block text-xs text-muted">
+                {partida.relacionados.length
+                  ? `${relacionadosCasa} x ${relacionadosFora} relacionados`
+                  : "Marque quem joga e o número de cada um antes de iniciar"}
+              </span>
+            </span>
+            <span aria-hidden className="text-muted">›</span>
+          </Link>
+          {partida.status === "ENCERRADA" && (
+            <a
+              href={paths.admin.partidaSumulaPdf(tenantSlug, id)}
+              download
+              className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 text-base font-medium text-accent-foreground"
+            >
+              Baixar súmula (PDF)
+            </a>
+          )}
+        </div>
 
         {(partida.status === "AGENDADA" || partida.status === "AO_VIVO") && (
           <div className={`mt-4 grid gap-2 ${partida.status === "AGENDADA" ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -285,14 +322,14 @@ export default async function SumulaPage({
         <h2 className="mb-3 font-semibold">Lances registrados</h2>
         <div className="flex flex-col gap-2">
           {partida.eventos.map((e) => (
-            <EventoRegistrado key={e.id} evento={e}>
+            <EventoRegistrado key={e.id} evento={{ ...e, atleta: e.atleta && comNumeroDoDia(e.atleta, numeros) }}>
               {e.tipo !== "SUBSTITUICAO" && (
                 <TrocarAtletaEvento
                   action={setEventoAtleta.bind(null, e.id, id)}
                   atletaId={e.atletaId}
-                  atletas={(e.timeId === partida.timeCasaId ? partida.timeCasa : partida.timeFora).atletas.map(
-                    (a) => ({ id: a.id, nome: a.nome, apelido: a.apelido, numero: a.numero })
-                  )}
+                  atletas={(e.timeId === partida.timeCasaId ? partida.timeCasa : partida.timeFora).atletas
+                    .map((a) => comNumeroDoDia({ id: a.id, nome: a.nome, apelido: a.apelido, numero: a.numero }, numeros))
+                    .sort((a, b) => Number(numeros.has(b.id)) - Number(numeros.has(a.id)) || a.numero - b.numero)}
                 />
               )}
               {e.tipo === "GOL" && (

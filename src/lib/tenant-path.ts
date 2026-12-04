@@ -44,6 +44,10 @@ export const paths = {
     partida: (t: string, id: string) => `/${t}/admin/partidas/${id}`,
     partidaEditar: (t: string, id: string) => `/${t}/admin/partidas/${id}/editar`,
     partidaSumula: (t: string, id: string) => `/${t}/admin/partidas/${id}/sumula`,
+    /** Antes do jogo: quem joga e o número da camisa no dia. */
+    partidaNumeracao: (t: string, id: string) => `/${t}/admin/partidas/${id}/sumula/numeracao`,
+    /** Súmula oficial em PDF (download), com os lances lançados. */
+    partidaSumulaPdf: (t: string, id: string) => `/api/${t}/partidas/${id}/sumula`,
     /** Aba Gols detectados: gols vistos na live para aprovar. */
     golsSugeridos: (t: string) => `/${t}/admin/gols`,
     /** Gol detectado na live esperando aprovação (aberto pela notificação). */

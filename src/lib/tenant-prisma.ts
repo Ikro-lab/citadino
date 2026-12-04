@@ -21,6 +21,7 @@ const TENANT_SCOPED_MODELS = new Set([
   "GolSugerido",
   "CurtidaGol",
   "CobrancaPenalti",
+  "AtletaPartida",
 ]);
 
 const READ_OR_MUTATE_EXISTING_OPS = new Set([

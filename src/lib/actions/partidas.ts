@@ -537,6 +537,58 @@ export async function setEventoAtleta(eventoId: string, partidaId: string, formD
   revalidatePath(paths.home(tenantSlug));
 }
 
+/**
+ * Súmula de antes do jogo: quem joga por cada time e o número que vestiu no
+ * dia. Campos: `joga` (um por atleta marcado, valor = atletaId) e
+ * `numero_<atletaId>`. Substitui a relação anterior da partida inteira.
+ */
+export async function salvarNumeracao(
+  partidaId: string,
+  _anterior: { erro?: string; ok?: boolean },
+  formData: FormData
+): Promise<{ erro?: string; ok?: boolean }> {
+  const session = await requireAdmin();
+  const tenantId = session.user.tenantId!;
+  const tenantSlug = session.user.tenantSlug!;
+  const db = getTenantPrisma(tenantId);
+
+  const partida = await db.partida.findUnique({
+    where: { id: partidaId },
+    include: {
+      timeCasa: { select: { id: true, nome: true, atletas: { select: { id: true, nome: true } } } },
+      timeFora: { select: { id: true, nome: true, atletas: { select: { id: true, nome: true } } } },
+    },
+  });
+  if (!partida) return { erro: "Partida não encontrada." };
+
+  const marcados = new Set(formData.getAll("joga").map(String));
+  const linhas: { atletaId: string; timeId: string; numero: number }[] = [];
+  for (const time of [partida.timeCasa, partida.timeFora]) {
+    const usados = new Map<number, string>();
+    for (const atleta of time.atletas) {
+      if (!marcados.has(atleta.id)) continue;
+      const bruto = String(formData.get(`numero_${atleta.id}`) ?? "").trim();
+      const numero = Number(bruto);
+      if (!bruto || !Number.isInteger(numero) || numero < 0 || numero > 999) {
+        return { erro: `Informe o número de ${atleta.nome} (${time.nome}).` };
+      }
+      const outro = usados.get(numero);
+      if (outro) return { erro: `${time.nome}: o número ${numero} está com ${outro} e ${atleta.nome}.` };
+      usados.set(numero, atleta.nome);
+      linhas.push({ atletaId: atleta.id, timeId: time.id, numero });
+    }
+  }
+
+  await db.$transaction([
+    db.atletaPartida.deleteMany({ where: { partidaId } }),
+    db.atletaPartida.createMany({ data: linhas.map((l) => ({ ...l, tenantId, partidaId })) }),
+  ]);
+
+  revalidatePath(paths.admin.partidaSumula(tenantSlug, partidaId));
+  revalidatePath(paths.admin.partidaNumeracao(tenantSlug, partidaId));
+  return { ok: true };
+}
+
 export async function setEventoVideo(eventoId: string, videoUrl: string) {
   const evento = await assertPodeEditarEvento(eventoId);
   if (!videoUrl) return;

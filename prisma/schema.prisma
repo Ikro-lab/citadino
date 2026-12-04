@@ -91,6 +91,7 @@ model Tenant {
   golsSugeridos  GolSugerido[]
   curtidasGol    CurtidaGol[]
   cobrancasPenalti CobrancaPenalti[]
+  atletasPartida AtletaPartida[]
 }
 
 model User {
@@ -297,6 +298,7 @@ model Atleta {
   cobrancasPenalti CobrancaPenalti[]
   inscricao     InscricaoAtleta?
   votosRecebidos EnqueteOpcao[]
+  partidas      AtletaPartida[]
 
   @@unique([timeId, numero])
   @@index([tenantId])
@@ -385,6 +387,8 @@ model Partida {
   lembretes     LembreteEnviado[]
   golsSugeridos GolSugerido[]
   cobrancasPenalti CobrancaPenalti[]
+  /// Atletas relacionados para o jogo, com o número da camisa usado no dia.
+  relacionados  AtletaPartida[]
 
   @@index([tenantId, categoriaId])
   // Feed do dia (filtra por data) e forma recente de cada time.
@@ -451,6 +455,27 @@ model EnqueteOpcao {
   votos     EnqueteVoto[]
 
   @@unique([enqueteId, atletaId])
+  @@index([tenantId])
+}
+
+/// Atleta relacionado para uma partida (súmula de antes do jogo), com o número
+/// que ele vestiu naquele dia: o atleta muitas vezes só descobre a camisa na
+/// hora de entrar em quadra. Sem linhas para um time = elenco todo, com o
+/// número do cadastro.
+model AtletaPartida {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  partidaId String
+  partida   Partida  @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  atletaId  String
+  atleta    Atleta   @relation(fields: [atletaId], references: [id], onDelete: Cascade)
+  timeId    String
+  numero    Int
+  createdAt DateTime @default(now())
+
+  @@unique([partidaId, atletaId])
+  @@unique([partidaId, timeId, numero])
   @@index([tenantId])
 }
 
