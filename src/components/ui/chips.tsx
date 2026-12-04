@@ -44,7 +44,7 @@ export function ChipLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link href={href} aria-current={ativo ? "page" : undefined} className={cn(chipClass(ativo), className)}>
+    <Link prefetch={false} href={href} aria-current={ativo ? "page" : undefined} className={cn(chipClass(ativo), className)}>
       {children}
     </Link>
   );

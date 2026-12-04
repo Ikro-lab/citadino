@@ -25,7 +25,7 @@ function MomentosPrincipais({ partida, tenantSlug }: { partida: PartidaDetalhe; 
   }
 
   const linkAtleta = (a: { id: string; nome: string; apelido?: string | null }) => (
-    <Link href={paths.atleta(tenantSlug, a.id)} className="font-medium hover:text-accent hover:underline">
+    <Link prefetch={false} href={paths.atleta(tenantSlug, a.id)} className="font-medium hover:text-accent hover:underline">
       {nomeDoAtleta(a)}
     </Link>
   );

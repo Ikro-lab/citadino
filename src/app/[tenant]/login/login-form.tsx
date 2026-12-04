@@ -53,7 +53,7 @@ export default function LoginForm({ tenantSlug }: { tenantSlug: string }) {
 
       <p className="mt-6 text-center text-sm text-muted">
         É treinador e ainda não tem conta?{" "}
-        <Link href={paths.cadastro(tenantSlug)} className="font-semibold text-accent">
+        <Link prefetch={false} href={paths.cadastro(tenantSlug)} className="font-semibold text-accent">
           Cadastre-se
         </Link>
       </p>

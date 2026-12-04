@@ -75,6 +75,7 @@ export function MatchRow({
   return (
     <div className="flex items-center border-b border-border last:border-0">
       <Link
+        prefetch={false}
         href={paths.partida(tenantSlug, partida.id)}
         className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 hover:bg-field"
       >

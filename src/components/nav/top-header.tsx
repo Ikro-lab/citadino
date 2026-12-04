@@ -34,7 +34,7 @@ export function TopHeader({
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-surface/85">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4">
-        <Link href={paths.home(tenantSlug)} className="flex min-w-0 items-center gap-2">
+        <Link prefetch={false} href={paths.home(tenantSlug)} className="flex min-w-0 items-center gap-2">
           <Flamula nome={nomeSistema} size={24} />
           <span className="truncate font-display text-xl font-bold leading-none tracking-tight">
             {nomeSistema}
@@ -67,7 +67,7 @@ export function TopHeader({
         <div className="flex shrink-0 items-center gap-1">
           <ThemeToggle />
 
-          <Link href={paths.notificacoes(tenantSlug)} aria-label="Notificações" className={iconButtonClass}>
+          <Link prefetch={false} href={paths.notificacoes(tenantSlug)} aria-label="Notificações" className={iconButtonClass}>
             <Bell size={18} />
           </Link>
 
@@ -91,12 +91,12 @@ export function TopHeader({
               </>
             ) : (
               <>
-                <Link href={paths.login(tenantSlug)}>
+                <Link prefetch={false} href={paths.login(tenantSlug)}>
                   <Button variant="secondary" size="sm">
                     Entrar
                   </Button>
                 </Link>
-                <Link href={paths.cadastro(tenantSlug)}>
+                <Link prefetch={false} href={paths.cadastro(tenantSlug)}>
                   <Button variant="primary" size="sm">
                     Sou treinador
                   </Button>

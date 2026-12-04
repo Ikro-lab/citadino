@@ -32,6 +32,7 @@ export function PenaltisResumo({ partida, tenantSlug }: { partida: PartidaDetalh
           </p>
         </div>
         <Link
+          prefetch={false}
           href={paths.penaltis(tenantSlug, partida.id)}
           className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-white hover:opacity-90"
         >
@@ -44,6 +45,7 @@ export function PenaltisResumo({ partida, tenantSlug }: { partida: PartidaDetalh
         {linhas.map((c) => (
           <li key={c.id} className="border-t border-border first:border-0">
             <Link
+              prefetch={false}
               href={paths.penaltis(tenantSlug, partida.id, c.ordem)}
               className="-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-field"
             >

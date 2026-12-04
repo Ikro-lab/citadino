@@ -53,6 +53,7 @@ export default async function ArtilhariaPage({
                       <span className="w-5 shrink-0 text-sm font-semibold text-muted tabular-nums">{i + 1}</span>
                       <div className="min-w-0">
                         <Link
+                          prefetch={false}
                           href={paths.atleta(tenantSlug, l.atletaId)}
                           className="block truncate text-sm font-medium hover:text-accent hover:underline"
                         >
@@ -87,6 +88,7 @@ export default async function ArtilhariaPage({
               </ul>
               {visiveis.length < linhas.length && (
                 <Link
+                  prefetch={false}
                   href={`${paths.artilharia(tenantSlug)}?${new URLSearchParams({ categoria: categoriaId!, todos: "1" })}`}
                   className="block border-t border-border px-4 py-3 text-center text-sm font-semibold text-accent hover:bg-accent-soft"
                 >

@@ -39,6 +39,7 @@ export function TimesInscritos({ times, tenantSlug }: { times: TimeInscrito[]; t
                 {time.atletas.map((a) => (
                   <li key={a.id} className="border-b border-border last:border-0">
                     <Link
+                      prefetch={false}
                       href={paths.atleta(tenantSlug, a.id)}
                       className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm hover:bg-field"
                     >

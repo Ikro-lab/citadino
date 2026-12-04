@@ -41,7 +41,7 @@ export function LiveMatchDetail({
       }
     },
     // Jogo atrasado pelos anteriores: confere de vez em quando se a previsão mudou ou se começou.
-    partida.status === "AO_VIVO" ? 6000 : 30000,
+    partida.status === "AO_VIVO" ? 10000 : 60000,
     partida.status === "AO_VIVO" || Boolean(partida.previstoEm)
   );
 

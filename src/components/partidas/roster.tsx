@@ -80,7 +80,7 @@ function Jogador({
       {conteudo}
     </button>
   ) : (
-    <Link href={paths.atleta(tenantSlug, atleta.id)} style={estilo} className={classe}>
+    <Link prefetch={false} href={paths.atleta(tenantSlug, atleta.id)} style={estilo} className={classe}>
       {conteudo}
     </Link>
   );
@@ -146,7 +146,7 @@ function Banco({ nome, atletas, tenantSlug }: { nome: string; atletas: Atleta[];
         <ul className="flex flex-col gap-2">
           {atletas.map((a) => (
             <li key={a.id}>
-              <Link href={paths.atleta(tenantSlug, a.id)} className="flex min-w-0 items-center gap-2 text-sm hover:text-accent">
+              <Link prefetch={false} href={paths.atleta(tenantSlug, a.id)} className="flex min-w-0 items-center gap-2 text-sm hover:text-accent">
                 <AtletaAvatar nome={nomeDoAtleta(a)} fotoUrl={a.fotoUrl} size={28} />
                 <span className="shrink-0 font-semibold tabular-nums">#{a.numero}</span>
                 <span className="truncate text-muted">{nomeCurtoDe(a)}</span>
@@ -271,7 +271,7 @@ function PainelAcoes({
             <BotaoAcao onClick={() => setModo("apelido")} disabled={pendente} icone={<Tag size={18} />}>
               {sel.atleta.apelido ? "Alterar apelido" : "Incluir apelido"}
             </BotaoAcao>
-            <Link href={paths.atleta(tenantSlug, sel.atleta.id)} className="flex h-12 items-center gap-3 rounded-2xl px-4 text-sm font-semibold text-muted hover:bg-field">
+            <Link prefetch={false} href={paths.atleta(tenantSlug, sel.atleta.id)} className="flex h-12 items-center gap-3 rounded-2xl px-4 text-sm font-semibold text-muted hover:bg-field">
               <span className="flex w-5 justify-center">
                 <UserRound size={18} />
               </span>

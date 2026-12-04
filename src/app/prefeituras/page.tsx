@@ -144,6 +144,7 @@ export default async function PrefeiturasPage() {
           </a>
           {vitrine && (
             <Link
+              prefetch={false}
               href={`/${vitrine.slug}/gols`}
               className="inline-flex h-12 items-center rounded-full bg-field px-6 font-semibold hover:bg-border"
             >

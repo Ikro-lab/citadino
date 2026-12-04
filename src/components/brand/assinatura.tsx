@@ -8,7 +8,7 @@ export function Assinatura({ tenantSlug }: { tenantSlug?: string }) {
     <p className="px-4 py-4 text-center text-xs text-muted">
       {tenantSlug && (
         <>
-          <Link href={paths.privacidade(tenantSlug)} className="underline hover:text-foreground">
+          <Link prefetch={false} href={paths.privacidade(tenantSlug)} className="underline hover:text-foreground">
             Política de privacidade
           </Link>
           {" · "}

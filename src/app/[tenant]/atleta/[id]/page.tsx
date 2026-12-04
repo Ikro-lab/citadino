@@ -162,6 +162,7 @@ export default async function AtletaPage({
               return (
                 <li key={e.id} className="flex flex-col gap-2 text-sm">
                   <Link
+                    prefetch={false}
                     href={paths.partida(tenantSlug, e.partida.id)}
                     className="flex items-start gap-3 hover:text-accent"
                   >

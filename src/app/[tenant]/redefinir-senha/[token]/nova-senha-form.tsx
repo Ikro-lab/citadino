@@ -19,7 +19,7 @@ export default function NovaSenhaForm({ tenantSlug, token, email }: { tenantSlug
           <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
           Senha alterada. Entre com o e-mail {email} e a senha nova.
         </p>
-        <Link href={paths.login(tenantSlug)} className="flex h-11 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground hover:bg-accent-dark">
+        <Link prefetch={false} href={paths.login(tenantSlug)} className="flex h-11 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground hover:bg-accent-dark">
           Entrar
         </Link>
       </div>

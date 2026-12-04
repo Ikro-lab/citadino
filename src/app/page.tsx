@@ -27,6 +27,7 @@ export default async function LandingPage() {
             {tenants.map((t) => (
               <li key={t.slug}>
                 <Link
+                  prefetch={false}
                   href={`/${t.slug}`}
                   className="flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-field"
                 >
@@ -48,6 +49,7 @@ export default async function LandingPage() {
       )}
 
       <Link
+        prefetch={false}
         href="/prefeituras"
         className="mt-8 flex items-center justify-between gap-3 rounded-2xl bg-field px-4 py-3 text-sm hover:bg-border"
       >

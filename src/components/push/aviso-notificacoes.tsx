@@ -81,7 +81,7 @@ export function AvisoNotificacoes({
           )}
         </p>
         {estado === "instalar-ios" ? (
-          <Link href={paths.notificacoes(tenantSlug)} className="text-sm font-semibold text-accent underline">
+          <Link prefetch={false} href={paths.notificacoes(tenantSlug)} className="text-sm font-semibold text-accent underline">
             Ver como instalar
           </Link>
         ) : (

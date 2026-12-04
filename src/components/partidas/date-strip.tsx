@@ -61,6 +61,7 @@ export function DateStrip({
       <div className="relative flex flex-1 gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
         {dias.map((d) => (
           <Link
+            prefetch={false}
             key={d}
             ref={d === data ? selectedRef : undefined}
             href={hrefFor(d)}

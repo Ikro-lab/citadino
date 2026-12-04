@@ -59,7 +59,7 @@ export default async function CadastroConvitePage({
               <p className="font-medium">Você já tem um time nesta categoria</p>
               <p className="mt-1 text-sm text-muted">
                 &quot;{timeNaCategoria.nome}&quot; já está em {categoria.nome}.{" "}
-                <Link href={paths.treinador.root(tenantSlug)} className="font-semibold text-accent">
+                <Link prefetch={false} href={paths.treinador.root(tenantSlug)} className="font-semibold text-accent">
                   Ver meus times
                 </Link>
               </p>

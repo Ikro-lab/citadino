@@ -55,7 +55,7 @@ export function FeedList({
         // ignore transient network errors, will retry on next tick
       }
     },
-    temAoVivo ? 8000 : 30000,
+    temAoVivo ? 15000 : 60000,
     temAoVivo || temAtraso
   );
 

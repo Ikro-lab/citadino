@@ -89,6 +89,7 @@ export function FeedPenaltis({
     <div className="fixed inset-x-0 top-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[35] bg-black text-white md:bottom-0">
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-1 bg-gradient-to-b from-black/70 to-transparent px-2 pb-6 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <Link
+          prefetch={false}
           href={paths.partida(tenantSlug, partidaId)}
           aria-label="Voltar para o jogo"
           className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
@@ -142,6 +143,7 @@ export function FeedPenaltis({
             {categoria}. No tempo normal: {timeCasa.nome} {placarCasa} x {placarFora} {timeFora.nome}
           </p>
           <Link
+            prefetch={false}
             href={paths.partida(tenantSlug, partidaId)}
             className="mt-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-white/90"
           >
@@ -232,7 +234,7 @@ function ItemCobranca({
             <Escudo nome={time.nome} escudoUrl={time.escudoUrl} size={18} />
             {batedor && cobranca.atleta ? (
               <>
-                <Link href={paths.atleta(tenantSlug, cobranca.atleta.id)} className="font-semibold hover:underline">
+                <Link prefetch={false} href={paths.atleta(tenantSlug, cobranca.atleta.id)} className="font-semibold hover:underline">
                   {batedor}
                 </Link>
                 <span className="text-white/70">

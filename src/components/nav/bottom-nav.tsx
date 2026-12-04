@@ -34,6 +34,7 @@ export function BottomNav({ role, tenantSlug }: { role: Role | null; tenantSlug:
           const ativo = isActive(href);
           return (
             <Link
+              prefetch={false}
               key={href}
               href={href}
               aria-current={ativo ? "page" : undefined}

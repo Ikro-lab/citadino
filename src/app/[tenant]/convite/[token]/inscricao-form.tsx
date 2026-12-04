@@ -83,7 +83,7 @@ export default function InscricaoForm({ conviteToken, tenantSlug }: { conviteTok
             <input type="checkbox" name="aceite" required className="mt-1 size-4 shrink-0" />
             <span>
               Li a{" "}
-              <Link href={paths.privacidade(tenantSlug)} target="_blank" className="font-medium text-accent underline">
+              <Link prefetch={false} href={paths.privacidade(tenantSlug)} target="_blank" className="font-medium text-accent underline">
                 política de privacidade
               </Link>
               . Os dados servem para a inscrição e o registro do campeonato; documento e comprovante ficam privados.

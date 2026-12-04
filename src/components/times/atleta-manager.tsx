@@ -229,11 +229,11 @@ function AtletaRow({
   return (
     <div className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <Link href={paths.atleta(tenantSlug, atleta.id)} className="shrink-0">
+        <Link prefetch={false} href={paths.atleta(tenantSlug, atleta.id)} className="shrink-0">
           <AtletaAvatar nome={atleta.nome} fotoUrl={atleta.fotoUrl} size={36} />
         </Link>
         <div className="min-w-0">
-          <Link href={paths.atleta(tenantSlug, atleta.id)} className="block">
+          <Link prefetch={false} href={paths.atleta(tenantSlug, atleta.id)} className="block">
             <p className="truncate text-sm font-medium hover:text-accent">
               <span className="tabular-nums">#{atleta.numero}</span> {nomeDoAtleta(atleta)}
               {atleta.apelido && <span className="font-normal text-muted"> · {atleta.nome}</span>}

@@ -79,7 +79,7 @@ export default async function GolPage({ params }: { params: Params }) {
         <h1 className="text-2xl font-semibold leading-tight">
           Gol de{" "}
           {gol.atleta ? (
-            <Link href={paths.atleta(tenantSlug, gol.atleta.id)} className="hover:text-accent hover:underline">
+            <Link prefetch={false} href={paths.atleta(tenantSlug, gol.atleta.id)} className="hover:text-accent hover:underline">
               {nomeDoAtleta(gol.atleta)}
             </Link>
           ) : (
@@ -101,7 +101,7 @@ export default async function GolPage({ params }: { params: Params }) {
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Link href={paths.partida(tenantSlug, partida.id)} className={acaoLinkClass}>
+          <Link prefetch={false} href={paths.partida(tenantSlug, partida.id)} className={acaoLinkClass}>
             Ver a partida
           </Link>
           <CompartilharGol caminho={paths.gol(tenantSlug, gol.id)} texto={texto} />

@@ -48,7 +48,7 @@ export function EnqueteCard({
         // ignore transient network errors
       }
     },
-    10000,
+    20000,
     votadaEm !== null
   );
 

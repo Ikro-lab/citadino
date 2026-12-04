@@ -96,7 +96,7 @@ export function BracketView({
                       );
                     };
                     return (
-                    <Link key={p.id} href={paths.partida(tenantSlug, p.id)}>
+                    <Link prefetch={false} key={p.id} href={paths.partida(tenantSlug, p.id)}>
                       <Card className="flex flex-col gap-1 p-3 tabular-nums hover:border-accent/50">
                         {linha("casa")}
                         {linha("fora")}

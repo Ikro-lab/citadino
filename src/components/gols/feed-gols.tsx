@@ -87,6 +87,7 @@ export function FeedGols({
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-2 bg-gradient-to-b from-black/70 to-transparent px-2 pb-6 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <div className="flex w-full items-center gap-1">
           <Link
+            prefetch={false}
             href={paths.home(tenantSlug)}
             aria-label="Voltar"
             className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
@@ -220,6 +221,7 @@ function EscolherCategoria({
 function AbaOrdem({ href, ativa, children }: { href: string; ativa: boolean; children: React.ReactNode }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       replace
       aria-current={ativa ? "page" : undefined}
@@ -322,7 +324,7 @@ function ItemGol({
           <h2 className="text-lg font-bold leading-tight">
             Gol de{" "}
             {gol.atletaId && gol.autor ? (
-              <Link href={paths.atleta(tenantSlug, gol.atletaId)} className="hover:underline">
+              <Link prefetch={false} href={paths.atleta(tenantSlug, gol.atletaId)} className="hover:underline">
                 {gol.autor}
               </Link>
             ) : (
@@ -336,7 +338,7 @@ function ItemGol({
               {gol.time}
             </p>
           )}
-          <Link href={paths.partida(tenantSlug, gol.partidaId)} className="mt-1 block text-sm font-semibold tabular-nums hover:underline">
+          <Link prefetch={false} href={paths.partida(tenantSlug, gol.partidaId)} className="mt-1 block text-sm font-semibold tabular-nums hover:underline">
             {gol.timeCasa} {gol.placarCasa} x {gol.placarFora} {gol.timeFora}
           </Link>
           <p className="text-xs text-white/70">

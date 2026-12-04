@@ -50,16 +50,16 @@ export function EventTimeline({ partida, tenantSlug }: { partida: PartidaDetalhe
                   {evento.tipo === "SUBSTITUICAO" && evento.atleta && evento.atletaEntra ? (
                     <>
                       <span className="font-normal text-muted">Sai </span>
-                      <Link href={paths.atleta(tenantSlug, evento.atleta.id)} className="hover:text-accent hover:underline">
+                      <Link prefetch={false} href={paths.atleta(tenantSlug, evento.atleta.id)} className="hover:text-accent hover:underline">
                         {nomeDoAtleta(evento.atleta)}
                       </Link>
                       <span className="font-normal text-muted">, entra </span>
-                      <Link href={paths.atleta(tenantSlug, evento.atletaEntra.id)} className="hover:text-accent hover:underline">
+                      <Link prefetch={false} href={paths.atleta(tenantSlug, evento.atletaEntra.id)} className="hover:text-accent hover:underline">
                         {nomeDoAtleta(evento.atletaEntra)}
                       </Link>
                     </>
                   ) : evento.atleta ? (
-                    <Link href={paths.atleta(tenantSlug, evento.atleta.id)} className="hover:text-accent hover:underline">
+                    <Link prefetch={false} href={paths.atleta(tenantSlug, evento.atleta.id)} className="hover:text-accent hover:underline">
                       {nomeDoAtleta(evento.atleta)}
                     </Link>
                   ) : (

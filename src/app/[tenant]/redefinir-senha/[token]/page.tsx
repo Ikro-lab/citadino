@@ -34,7 +34,7 @@ export default async function RedefinirSenhaPage({
         <Card>
           <p className="text-sm">Este link não vale mais: ele já foi usado, passou de 48 horas ou foi trocado por um novo.</p>
           <p className="mt-2 text-sm text-muted">Peça um novo link ao organizador do campeonato.</p>
-          <Link href={paths.login(tenantSlug)} className="mt-4 inline-block text-sm font-semibold text-accent">
+          <Link prefetch={false} href={paths.login(tenantSlug)} className="mt-4 inline-block text-sm font-semibold text-accent">
             Ir para o login
           </Link>
         </Card>

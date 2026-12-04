@@ -26,6 +26,7 @@ export function NavLink({
 
   return (
     <Link
+      prefetch={false}
       href={href}
       aria-current={ativo ? "page" : undefined}
       className={cn(className, ativo && activeClassName)}
