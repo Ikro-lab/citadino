@@ -12,6 +12,8 @@ import { BracketView } from "@/components/partidas/bracket-view";
 import { AtualizarAoVivo } from "@/components/partidas/atualizar-ao-vivo";
 import { chaveamentoProjetado } from "@/lib/chaveamento";
 import { TimesInscritos } from "@/components/times/times-inscritos";
+import { CampeaoCelebracao } from "@/components/partidas/campeao";
+import { textoPenaltis, vencedor } from "@/lib/resultado";
 
 export default async function ClassificacaoPage({
   params,
@@ -108,6 +110,14 @@ export default async function ClassificacaoPage({
   // Com jogo de mata-mata marcado, a chave vem primeiro e os grupos ficam recolhidos.
   const mataMataComecou = partidasMataMata.length > 0;
 
+  // Final encerrada com vencedor: a página abre comemorando o campeão.
+  const final = partidasMataMata.find((p) => p.fase === "FINAL" && vencedor(p));
+  const campeao = final ? (vencedor(final) === "casa" ? final.timeCasa : final.timeFora) : null;
+  const resultadoFinal = final
+    ? `Final: ${final.timeCasa.nome} ${final.placarCasa} x ${final.placarFora} ${final.timeFora.nome}` +
+      (textoPenaltis(final) ? ` (${textoPenaltis(final)})` : "")
+    : "";
+
   const mataMata =
     mataMataComecou || (isGruposMataMata && linhasPorGrupo.length > 0) ? (
       <div>
@@ -186,6 +196,16 @@ export default async function ClassificacaoPage({
             categoriaId={categoriaId}
             basePath={paths.classificacao(tenantSlug)}
           />
+
+          {campeao && categoria && (
+            <CampeaoCelebracao
+              key={categoria.id}
+              nome={campeao.nome}
+              escudoUrl={campeao.escudoUrl}
+              categoria={categoria.nome}
+              resultado={resultadoFinal}
+            />
+          )}
 
           {mataMataComecou ? (
             <>
